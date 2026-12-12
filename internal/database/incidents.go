@@ -1,6 +1,10 @@
 package database
 
-import "time"
+import (
+	"context"
+	"time"
+	"fmt"
+)
 
 type Incident struct {
 	ID         int64      `json:"id"`
@@ -8,4 +12,15 @@ type Incident struct {
 	StartedAt  time.Time  `json:"started_at"`
 	ResolvedAt *time.Time `json:"resolved_at"`
 	Cause      string     `json:"cause"`
+}
+
+
+func (s *Store) OpenIncident(ctx context.Context, monitorID int64, cause string) error{
+	query := `INSERT INTO incidents (monitor_id, cause) SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM incidents WHERE monitor_id = $1 AND resolved_at IS NULL)`
+	_, err := s.db.ExecContext(ctx, query, monitorID, cause)
+	if err != nil {
+		return fmt.Errorf("opening incident: %w", err)
+	}
+	return nil
+
 }
