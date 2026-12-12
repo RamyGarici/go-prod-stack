@@ -2,8 +2,9 @@ package database
 
 import (
 	"context"
-	"time"
 	"fmt"
+	"time"
+
 )
 
 type Incident struct {
@@ -23,4 +24,13 @@ func (s *Store) OpenIncident(ctx context.Context, monitorID int64, cause string)
 	}
 	return nil
 
+}
+
+func (s *Store) ResolveIncident(ctx context.Context, monitorID int64) error{
+	query := `UPDATE incidents SET resolved_at = NOW() WHERE monitor_id = $1 AND resolved_at IS NULL`
+	_, err := s.db.ExecContext(ctx, query, monitorID)
+	if err != nil {
+		return fmt.Errorf("resolving incident: %w", err)
+	}
+	return nil
 }
