@@ -103,4 +103,20 @@ func (s *Store) UpdateMonitorActive(ctx context.Context, id int64, isActive bool
 	}
 	return nil
 }
+func (s *Store) DeleteMonitor(ctx context.Context, id int64) error{
+	query := `DELETE FROM monitors WHERE id=$1`
+	res, err := s.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return fmt.Errorf("Deleting monitor: %w", err)
+	}
+	rows,err:=res.RowsAffected()
+	if err != nil {
+		
+		return fmt.Errorf("Deleting monitor: %w", err)
+	}
+	if rows == 0{
+		return sql.ErrNoRows
+	}
+	return nil
+}
 
