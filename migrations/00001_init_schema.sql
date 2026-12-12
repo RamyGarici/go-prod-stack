@@ -1,7 +1,7 @@
 -- +goose Up
 CREATE TABLE monitors(
     id BIGSERIAL  PRIMARY KEY,
-    name VARCHAR(20) NOT NULL,
+    name VARCHAR(100) NOT NULL,
     url VARCHAR(100) NOT NULL,
     freq INTEGER NOT NULL DEFAULT 60,
     is_active BOOLEAN NOT NULL DEFAULT true,
@@ -17,5 +17,5 @@ CREATE TABLE incidents(
 CREATE INDEX idx_incidents_open ON incidents(monitor_id) WHERE resolved_at IS NULL;
 
 -- +goose Down
-DROP TABLE IF EXISTS monitors
-DROP TABLE IF EXISTS incidents
+DROP TABLE IF EXISTS incidents;
+DROP TABLE IF EXISTS monitors;
