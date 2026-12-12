@@ -54,3 +54,43 @@ func (p *Pool) checkMonitor(ctx context.Context, m database.Monitor){
 	}
 	
 }
+
+func (p *Pool) Start(ctx context.Context){
+	for i:=0; i < p.concurrency; i++ {
+        p.wg.Add(1)
+		go func(){
+			defer p.wg.Done()
+			for m := range p.jobs { p.checkMonitor(ctx, m)}
+			}()
+	}
+    ticker := time.NewTicker(p.tickInterval)
+	defer ticker.Stop()
+	for{
+		select{
+		case <- ctx.Done():
+			log.Println("shutting down worker pool...")
+			close(p.jobs)
+			p.wg.Wait()
+			return
+		case <- ticker.C:
+			monitors,err := p.store.GetActiveMonitors(ctx)
+			if err!=nil{
+				log.Printf("failed to fetch active monitors: %v", err)
+				continue
+			}
+			for _,m := range monitors{
+				select{
+					case <- ctx.Done():
+						log.Println("shutting down worker pool...")
+			            close(p.jobs)
+			            p.wg.Wait()
+			            return
+					case p.jobs <-m:
+					
+
+				}}
+
+		}
+		
+	}
+}
