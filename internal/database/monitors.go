@@ -87,13 +87,20 @@ func (s *Store) GetMonitorByID(ctx context.Context, id int64) (*Monitor, error){
 }
 
 
-func (s *Store) UpdateMonitorActive(ctx context.Context, id int64, isActive bool) (*Monitor, error){
-	var m Monitor
+func (s *Store) UpdateMonitorActive(ctx context.Context, id int64, isActive bool) error{
 	query := `UPDATE monitors SET is_active = $1 WHERE id = $2`
-	err := s.db.QueryRowContext(ctx, query, isActive, id).Scan(&m.ID,&m.Name,&m.URL,&m.Freq,&m.IsActive,&m.CreatedAt)
+	res, err := s.db.ExecContext(ctx, query, isActive, id)
 	if err != nil {
-		return nil, fmt.Errorf("updating monitor active status: %w", err)
+		return fmt.Errorf("updating monitor active status: %w", err)
 	}
-	return &m,nil
+	rows,err:=res.RowsAffected()
+	if err != nil {
+		
+		return fmt.Errorf("updating monitor active status: %w", err)
+	}
+	if rows == 0{
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
