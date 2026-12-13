@@ -127,3 +127,18 @@ func (s *Server) handleDeleteMonitor(w http.ResponseWriter, r *http.Request){
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (s *Server) handleListIncidents(w http.ResponseWriter, r *http.Request){
+	id, err := strconv.ParseInt(r.PathValue("id"),10,64)
+	if err!=nil{
+		writeError(w, http.StatusBadRequest,"invalid monitor id")
+		return
+	}
+	incidents, err := s.store.GetIncidentsByMonitor(r.Context(), id)
+	if err!=nil{
+		writeError(w, http.StatusInternalServerError, "failed to fetch incidents")
+		return
+	}
+	if incidents == nil { incidents = []database.Incident{} }
+	writeJSON(w, http.StatusOK, incidents)
+	}
