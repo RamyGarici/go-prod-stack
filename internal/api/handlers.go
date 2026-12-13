@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/RamyGarici/go-prod-stack/internal/database"
@@ -60,3 +61,23 @@ func (s *Server) handleListMonitors(w http.ResponseWriter, r *http.Request){
 	}
 	writeJSON(w, http.StatusOK, monitors)
 }
+
+func (s *Server) handleGetMonitor(w http.ResponseWriter, r *http.Request){
+	id, err := strconv.ParseInt(r.PathValue("id"),10,64)
+	if err != nil{
+		writeError(w, http.StatusBadRequest,"invalid monitor id")
+		return
+	}
+	monitor, err := s.store.GetMonitorByID(r.Context(),id)
+	if err!= nil {
+		writeError(w, http.StatusInternalServerError,"failed to fetch monitor")
+		return
+	}
+	if monitor==nil{
+		writeError(w,http.StatusNotFound,"Monitor not found")
+		return
+	}
+	writeJSON(w,http.StatusOK,monitor)
+
+}
+

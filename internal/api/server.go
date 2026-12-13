@@ -23,8 +23,10 @@ func (s *Server) Routes() http.Handler{
 	mux.HandleFunc("GET /health", s.handleHealth)
 	mux.HandleFunc("POST /monitors", s.handleCreateMonitors)
 	mux.HandleFunc("GET /monitors", s.handleListMonitors)
+	mux.HandleFunc("GET /monitors/{id}", s.handleGetMonitor)
+	mux.HandleFunc("PATCH /monitors/{id}", s.handleUpdateMonitorActive)
 	mux.HandleFunc("DELETE /monitors/{id}", s.handleDeleteMonitor)
-	mux.HandleFunc("GET /incidents", s.handleListIncidents)
+	mux.HandleFunc("GET /monitors/{id}/incidents", s.handleListIncidents)
 	return mux
 }
 
