@@ -122,7 +122,7 @@ func (s *Server) handleDeleteMonitor(w http.ResponseWriter, r *http.Request){
 			writeError(w, http.StatusNotFound, "No monitor with this id")
 			return
 		}
-		writeError(w,http.StatusInternalServerError, "error updating active status")
+		writeError(w,http.StatusInternalServerError, "failed to delete monitor")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
