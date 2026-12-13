@@ -1,6 +1,9 @@
 package database
 
-import "database/sql"
+import (
+	"context"
+	"database/sql"
+)
 
 type Store struct {
 	db *sql.DB
@@ -9,4 +12,8 @@ type Store struct {
 func NewStore(db *sql.DB) *Store {
 	return &Store{db: db}
 
+}
+
+func (s *Store) Ping(ctx context.Context) error {
+    return s.db.PingContext(ctx)
 }
