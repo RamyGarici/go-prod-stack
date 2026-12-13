@@ -1,12 +1,13 @@
 package api
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
-
+    "errors"
 	"github.com/RamyGarici/go-prod-stack/internal/database"
 )
 
@@ -78,6 +79,34 @@ func (s *Server) handleGetMonitor(w http.ResponseWriter, r *http.Request){
 		return
 	}
 	writeJSON(w,http.StatusOK,monitor)
+
+}
+
+
+func (s *Server) handleUpdateMonitorActive(w http.ResponseWriter, r *http.Request){
+
+	id, err := strconv.ParseInt(r.PathValue("id"), 10,64)
+	if err != nil{
+		writeError(w, http.StatusBadRequest,"invalid monitor id")
+		return
+	}
+	var req struct{
+		IsActive bool `json:"is_active"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req);err!=nil{
+		writeError(w, http.StatusBadRequest, "invalid JSON payload")
+		return
+	}
+	err = s.store.UpdateMonitorActive(r.Context(),id, req.IsActive)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows){
+			writeError(w, http.StatusNotFound, "No monitor with this id")
+			return
+		}
+		writeError(w,http.StatusInternalServerError, "error updating active status")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 
 }
 
