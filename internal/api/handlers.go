@@ -3,8 +3,10 @@ package api
 import (
 	"encoding/json"
 	"net/http"
-	"strings"
 	"net/url"
+	"strings"
+
+	"github.com/RamyGarici/go-prod-stack/internal/database"
 )
 
 
@@ -45,4 +47,16 @@ func (s *Server) handleCreateMonitors(w http.ResponseWriter, r *http.Request){
 	}
 	writeJSON(w,http.StatusCreated,monitor)
 
+}
+
+func (s *Server) handleListMonitors(w http.ResponseWriter, r *http.Request){
+	monitors, err := s.store.GetAllMonitors(r.Context())
+	if err!=nil{
+		writeError(w, http.StatusInternalServerError, "failed to fetch monitors")
+		return
+	}
+    if monitors == nil{
+		monitors = []database.Monitor{}
+	}
+	writeJSON(w, http.StatusOK, monitors)
 }
