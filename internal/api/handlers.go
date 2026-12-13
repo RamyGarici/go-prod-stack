@@ -110,3 +110,20 @@ func (s *Server) handleUpdateMonitorActive(w http.ResponseWriter, r *http.Reques
 
 }
 
+func (s *Server) handleDeleteMonitor(w http.ResponseWriter, r *http.Request){
+	id, err := strconv.ParseInt(r.PathValue("id"),10,64)
+	if err!=nil{
+		writeError(w, http.StatusBadRequest,"invalid monitor id")
+		return
+	}
+	err = s.store.DeleteMonitor(r.Context(),id)
+    if err != nil {
+		if errors.Is(err, sql.ErrNoRows){
+			writeError(w, http.StatusNotFound, "No monitor with this id")
+			return
+		}
+		writeError(w,http.StatusInternalServerError, "error updating active status")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
