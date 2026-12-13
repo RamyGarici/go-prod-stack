@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"github.com/RamyGarici/go-prod-stack/internal/database"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
-   "github.com/RamyGarici/go-prod-stack/internal/database"
 )
 
 func main() {

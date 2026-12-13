@@ -15,5 +15,5 @@ func NewStore(db *sql.DB) *Store {
 }
 
 func (s *Store) Ping(ctx context.Context) error {
-    return s.db.PingContext(ctx)
+	return s.db.PingContext(ctx)
 }
