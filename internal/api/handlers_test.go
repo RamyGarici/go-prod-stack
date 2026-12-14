@@ -73,3 +73,15 @@ func (m *mockStore) UpdateMonitorActive(ctx context.Context, id int64, isActive 
 	m.monitors[id] = mon
 	return nil
 }
+func  (m *mockStore)  DeleteMonitor(ctx context.Context, id int64) error{
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_,ok := m.monitors[id]
+	if !ok{ return sql.ErrNoRows}
+	delete(m.monitors, id)
+	return nil
+}
+
+
+
+
