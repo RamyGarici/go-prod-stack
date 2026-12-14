@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"sync"
-
+    "errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
 	"github.com/RamyGarici/go-prod-stack/internal/database"
 )
 
@@ -89,4 +92,24 @@ func (m *mockStore) GetIncidentsByMonitor(ctx context.Context, monitorID int64) 
 		return []database.Incident{}, nil
 	}
 	return inc, nil
+}
+
+func TestHealthHandler(t *testing.T){
+	store := newmockStore()
+	srv := NewServer(store)
+	req := httptest.NewRequest(http.MethodGet, "/health",nil)
+	rec := httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec, req)
+	if rec.Code!=http.StatusOK{
+		t.Errorf("expected status %d, got %d (body: %s)", http.StatusOK, rec.Code, rec.Body.String())
+	}
+    store.pingErr = errors.New("db down")
+	req = httptest.NewRequest(http.MethodGet, "/health",nil)
+	rec = httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec,req)
+	if rec.Code!=http.StatusServiceUnavailable{
+		t.Errorf("expected status %d, got %d (body: %s)", http.StatusServiceUnavailable, rec.Code, rec.Body.String())
+	}
+	
+	
 }
