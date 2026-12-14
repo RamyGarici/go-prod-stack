@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"github.com/RamyGarici/go-prod-stack/internal/database"
+	"bytes"
+	"encoding/json"
 )
 
 type mockStore struct {
@@ -110,6 +112,32 @@ func TestHealthHandler(t *testing.T){
 	if rec.Code!=http.StatusServiceUnavailable{
 		t.Errorf("expected status %d, got %d (body: %s)", http.StatusServiceUnavailable, rec.Code, rec.Body.String())
 	}
-	
-	
+}
+
+func TestCreateMonitor(t *testing.T){
+    store := newmockStore()
+	srv := NewServer(store)
+	body:= []byte(`{"name":"Google","url":"https://google.com","freq":60}`)
+	req := httptest.NewRequest(http.MethodPost,"/monitors",bytes.NewReader(body))
+	rec := httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec,req)
+	if rec.Code != http.StatusCreated{
+		t.Errorf("expected status %d, got %d", http.StatusCreated, rec.Code)
+	}
+	var created database.Monitor
+	err := json.NewDecoder(rec.Body).Decode(&created)
+	if err!=nil{
+		t.Fatalf("failed to decode response body: %v (raw: %s)", err, rec.Body.String())
+	}
+	if created.ID != 1 || created.Name != "Google"{
+        t.Errorf("got monitor {ID: %d, Name: %q}, want {ID: 1, Name: \"Google\"}", created.ID, created.Name)
+	}
+	body= []byte(`{"name":"","url":""}`)
+	req = httptest.NewRequest(http.MethodPost,"/monitors",bytes.NewReader(body))
+	rec = httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec,req)
+	if rec.Code != http.StatusBadRequest{
+		t.Errorf("expected status %d, got %d", http.StatusBadRequest, rec.Code)
+	}
+ 
 }
