@@ -4,15 +4,27 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-
 	"github.com/RamyGarici/go-prod-stack/internal/database"
+	"context"
+	
 )
 
-type Server struct {
-	store *database.Store
+type MonitorStore interface{
+	 CreateMonitor(ctx context.Context, name string, url string, freq int) (*database.Monitor, error)
+	 Ping(ctx context.Context) error
+	 GetIncidentsByMonitor(ctx context.Context, monitorID int64) ([]database.Incident, error)
+	 GetMonitorByID(ctx context.Context, id int64) (*database.Monitor, error)
+	 UpdateMonitorActive(ctx context.Context, id int64, isActive bool) error
+     GetAllMonitors(ctx context.Context) ([]database.Monitor, error)
+	  DeleteMonitor(ctx context.Context, id int64) error
+
 }
 
-func NewServer(store *database.Store) *Server {
+type Server struct {
+	store *MonitorStore
+}
+
+func NewServer(store *MonitorStore) *Server {
 	return &Server{store: store}
 }
 
