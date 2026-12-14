@@ -165,3 +165,61 @@ func TestGetMonitors(t *testing.T){
 	}
 	
 }
+
+
+func TestUpdateMonitorActive(t *testing.T) {
+	store := newmockStore()
+	srv := NewServer(store)
+	store.CreateMonitor(context.Background(), "GitHub", "https://github.com", 30)
+
+	// Cas 1 : mise à jour valide (vérifie la méthode PATCH/PUT, le champ JSON is_active/active et le code 200/204 selon ton handlers.go)
+	body := []byte(`{"is_active":false}`)
+	req := httptest.NewRequest(http.MethodPatch, "/monitors/1", bytes.NewReader(body))
+	rec := httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected status %d, got %d (body: %s)", http.StatusOK, rec.Code, rec.Body.String())
+	}
+
+	mon, err := store.GetMonitorByID(context.Background(), 1)
+	if err != nil {
+		t.Fatalf("failed to fetch updated monitor: %v", err)
+	}
+	if mon.IsActive {
+		t.Errorf("expected monitor IsActive to be false, got true")
+	}
+
+	// Cas 2 : ID inexistant -> 404 Not Found
+	req = httptest.NewRequest(http.MethodPatch, "/monitors/999", bytes.NewReader(body))
+	rec = httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("expected status %d, got %d", http.StatusNotFound, rec.Code)
+	}
+}
+
+func TestDeleteMonitor(t *testing.T) {
+	store := newmockStore()
+	srv := NewServer(store)
+	store.CreateMonitor(context.Background(), "GitHub", "https://github.com", 30)
+
+	
+	req := httptest.NewRequest(http.MethodDelete, "/monitors/1", nil)
+	rec := httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent {
+		t.Errorf("expected status %d, got %d (body: %s)", http.StatusNoContent, rec.Code, rec.Body.String())
+	}
+
+	
+	req = httptest.NewRequest(http.MethodDelete, "/monitors/1", nil)
+	rec = httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("expected status %d, got %d", http.StatusNotFound, rec.Code)
+	}
+}
