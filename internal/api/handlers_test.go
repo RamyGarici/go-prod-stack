@@ -81,7 +81,15 @@ func  (m *mockStore)  DeleteMonitor(ctx context.Context, id int64) error{
 	delete(m.monitors, id)
 	return nil
 }
-
+func (m *mockStore) GetIncidentsByMonitor(ctx context.Context, monitorID int64) ([]database.Incident, error){
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	inc := m.incidents[monitorID]
+	if inc==nil{
+		return []database.Incident{}, nil
+	}
+    return inc,nil
+}
 
 
 
