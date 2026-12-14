@@ -1,23 +1,21 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
+	"github.com/RamyGarici/go-prod-stack/internal/database"
 	"log"
 	"net/http"
-	"github.com/RamyGarici/go-prod-stack/internal/database"
-	"context"
-	
 )
 
-type MonitorStore interface{
-	 CreateMonitor(ctx context.Context, name string, url string, freq int) (*database.Monitor, error)
-	 Ping(ctx context.Context) error
-	 GetIncidentsByMonitor(ctx context.Context, monitorID int64) ([]database.Incident, error)
-	 GetMonitorByID(ctx context.Context, id int64) (*database.Monitor, error)
-	 UpdateMonitorActive(ctx context.Context, id int64, isActive bool) error
-     GetAllMonitors(ctx context.Context) ([]database.Monitor, error)
-	  DeleteMonitor(ctx context.Context, id int64) error
-
+type MonitorStore interface {
+	CreateMonitor(ctx context.Context, name string, url string, freq int) (*database.Monitor, error)
+	Ping(ctx context.Context) error
+	GetIncidentsByMonitor(ctx context.Context, monitorID int64) ([]database.Incident, error)
+	GetMonitorByID(ctx context.Context, id int64) (*database.Monitor, error)
+	UpdateMonitorActive(ctx context.Context, id int64, isActive bool) error
+	GetAllMonitors(ctx context.Context) ([]database.Monitor, error)
+	DeleteMonitor(ctx context.Context, id int64) error
 }
 
 type Server struct {
