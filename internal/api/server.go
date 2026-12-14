@@ -21,10 +21,10 @@ type MonitorStore interface{
 }
 
 type Server struct {
-	store *MonitorStore
+	store MonitorStore
 }
 
-func NewServer(store *MonitorStore) *Server {
+func NewServer(store MonitorStore) *Server {
 	return &Server{store: store}
 }
 

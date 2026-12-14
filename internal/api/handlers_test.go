@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"sync"
 
 	"github.com/RamyGarici/go-prod-stack/internal/database"
@@ -38,4 +39,37 @@ func (m *mockStore) CreateMonitor(ctx context.Context,name string, url string, f
 	mon.ID = m.nextID
 	m.monitors[m.nextID] = mon
 	return &mon, nil
+}
+
+
+func (m *mockStore) GetAllMonitors(ctx context.Context) ([]database.Monitor, error){
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	tmp:=make([]database.Monitor,0,len(m.monitors))
+	for _,mon := range m.monitors{
+        tmp = append(tmp, mon)
+	}
+	return tmp,nil
+
+}
+
+
+func (m *mockStore) GetMonitorByID(ctx context.Context, id int64) (*database.Monitor, error){
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	mon,ok := m.monitors[id]
+	if !ok {
+		return nil, sql.ErrNoRows
+	}
+	return &mon,nil
+
+}
+func (m *mockStore) UpdateMonitorActive(ctx context.Context, id int64, isActive bool) error{
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	mon,ok := m.monitors[id]
+	if !ok{ return sql.ErrNoRows}
+	mon.IsActive = isActive
+	m.monitors[id] = mon
+	return nil
 }
