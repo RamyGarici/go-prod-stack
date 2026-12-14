@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"github.com/RamyGarici/go-prod-stack/internal/api"
 	"github.com/RamyGarici/go-prod-stack/internal/database"
+	"github.com/RamyGarici/go-prod-stack/internal/worker"
 	"log"
 	"net/http"
 	"os"
@@ -30,42 +32,27 @@ func main() {
 	if dbURL == "" {
 		log.Fatal("DATABASE_URL environment variable is required")
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	db, err := database.ConnectAndMigrate(context.Background(), dbURL)
+	db, err := database.ConnectAndMigrate(ctx, dbURL)
 	if err != nil {
 		log.Fatalf("database initialization failed: %v", err)
 	}
-
-	s := http.NewServeMux()
-	s.HandleFunc("GET /health", func(w http.ResponseWriter, req *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-
-		pingCtx, cancel := context.WithTimeout(req.Context(), 2*time.Second)
-		defer cancel()
-
-		if err := db.PingContext(pingCtx); err != nil {
-			log.Printf("healthcheck db ping failed: %v", err)
-			w.WriteHeader(http.StatusServiceUnavailable)
-			w.Write([]byte(`{"status":"unavailable"}`))
-			return
-		}
-
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"status":"ok"}`))
-	})
+	store := database.NewStore(db)
+	pool := worker.NewPool(store, 5, 10*time.Second)
+	go pool.Start(ctx)
+	apiServer := api.NewServer(store)
 
 	log.Println("Listening on :8080...")
-	srv := &http.Server{Addr: ":8080", Handler: s}
+	srv := &http.Server{Addr: ":8080", Handler: apiServer.Routes(), ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatal(err)
 		}
 	}()
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	<-ctx.Done()
-
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
@@ -77,4 +64,5 @@ func main() {
 	}
 
 	log.Println("Shutdown complete")
+
 }
