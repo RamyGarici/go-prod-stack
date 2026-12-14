@@ -141,3 +141,27 @@ func TestCreateMonitor(t *testing.T){
 	}
  
 }
+
+func TestGetMonitors(t *testing.T){
+	store := newmockStore()
+	srv := NewServer(store)
+	store.CreateMonitor(context.Background(), "GitHub", "https://github.com",30)
+	req := httptest.NewRequest(http.MethodGet,"/monitors",nil)
+	rec := httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rec,req)
+	if rec.Code != http.StatusOK{
+		t.Errorf("expected status %d, got %d", http.StatusOK, rec.Code)
+	}
+	var monitors []database.Monitor
+	err := json.NewDecoder(rec.Body).Decode(&monitors)
+	if err!=nil{
+		t.Fatalf("failed to decode response body: %v (raw: %s)", err, rec.Body.String())
+	}
+	if len(monitors) != 1{
+		t.Fatalf("expected 1 monitor, got %d", len(monitors))
+	}
+	if  monitors[0].Name != "GitHub"{
+		t.Errorf("expected monitor name %q, got %q", "GitHub", monitors[0].Name)
+	}
+	
+}
