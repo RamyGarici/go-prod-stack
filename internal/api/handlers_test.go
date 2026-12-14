@@ -1,16 +1,16 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
-	"sync"
-    "errors"
+	"encoding/json"
+	"errors"
+	"github.com/RamyGarici/go-prod-stack/internal/database"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
-	"github.com/RamyGarici/go-prod-stack/internal/database"
-	"bytes"
-	"encoding/json"
 )
 
 type mockStore struct {
@@ -96,76 +96,75 @@ func (m *mockStore) GetIncidentsByMonitor(ctx context.Context, monitorID int64) 
 	return inc, nil
 }
 
-func TestHealthHandler(t *testing.T){
+func TestHealthHandler(t *testing.T) {
 	store := newmockStore()
 	srv := NewServer(store)
-	req := httptest.NewRequest(http.MethodGet, "/health",nil)
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	rec := httptest.NewRecorder()
 	srv.Routes().ServeHTTP(rec, req)
-	if rec.Code!=http.StatusOK{
+	if rec.Code != http.StatusOK {
 		t.Errorf("expected status %d, got %d (body: %s)", http.StatusOK, rec.Code, rec.Body.String())
 	}
-    store.pingErr = errors.New("db down")
-	req = httptest.NewRequest(http.MethodGet, "/health",nil)
+	store.pingErr = errors.New("db down")
+	req = httptest.NewRequest(http.MethodGet, "/health", nil)
 	rec = httptest.NewRecorder()
-	srv.Routes().ServeHTTP(rec,req)
-	if rec.Code!=http.StatusServiceUnavailable{
+	srv.Routes().ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("expected status %d, got %d (body: %s)", http.StatusServiceUnavailable, rec.Code, rec.Body.String())
 	}
 }
 
-func TestCreateMonitor(t *testing.T){
-    store := newmockStore()
+func TestCreateMonitor(t *testing.T) {
+	store := newmockStore()
 	srv := NewServer(store)
-	body:= []byte(`{"name":"Google","url":"https://google.com","freq":60}`)
-	req := httptest.NewRequest(http.MethodPost,"/monitors",bytes.NewReader(body))
+	body := []byte(`{"name":"Google","url":"https://google.com","freq":60}`)
+	req := httptest.NewRequest(http.MethodPost, "/monitors", bytes.NewReader(body))
 	rec := httptest.NewRecorder()
-	srv.Routes().ServeHTTP(rec,req)
-	if rec.Code != http.StatusCreated{
+	srv.Routes().ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
 		t.Errorf("expected status %d, got %d", http.StatusCreated, rec.Code)
 	}
 	var created database.Monitor
 	err := json.NewDecoder(rec.Body).Decode(&created)
-	if err!=nil{
+	if err != nil {
 		t.Fatalf("failed to decode response body: %v (raw: %s)", err, rec.Body.String())
 	}
-	if created.ID != 1 || created.Name != "Google"{
-        t.Errorf("got monitor {ID: %d, Name: %q}, want {ID: 1, Name: \"Google\"}", created.ID, created.Name)
+	if created.ID != 1 || created.Name != "Google" {
+		t.Errorf("got monitor {ID: %d, Name: %q}, want {ID: 1, Name: \"Google\"}", created.ID, created.Name)
 	}
-	body= []byte(`{"name":"","url":""}`)
-	req = httptest.NewRequest(http.MethodPost,"/monitors",bytes.NewReader(body))
+	body = []byte(`{"name":"","url":""}`)
+	req = httptest.NewRequest(http.MethodPost, "/monitors", bytes.NewReader(body))
 	rec = httptest.NewRecorder()
-	srv.Routes().ServeHTTP(rec,req)
-	if rec.Code != http.StatusBadRequest{
+	srv.Routes().ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
 		t.Errorf("expected status %d, got %d", http.StatusBadRequest, rec.Code)
 	}
- 
+
 }
 
-func TestGetMonitors(t *testing.T){
+func TestGetMonitors(t *testing.T) {
 	store := newmockStore()
 	srv := NewServer(store)
-	store.CreateMonitor(context.Background(), "GitHub", "https://github.com",30)
-	req := httptest.NewRequest(http.MethodGet,"/monitors",nil)
+	store.CreateMonitor(context.Background(), "GitHub", "https://github.com", 30)
+	req := httptest.NewRequest(http.MethodGet, "/monitors", nil)
 	rec := httptest.NewRecorder()
-	srv.Routes().ServeHTTP(rec,req)
-	if rec.Code != http.StatusOK{
+	srv.Routes().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
 		t.Errorf("expected status %d, got %d", http.StatusOK, rec.Code)
 	}
 	var monitors []database.Monitor
 	err := json.NewDecoder(rec.Body).Decode(&monitors)
-	if err!=nil{
+	if err != nil {
 		t.Fatalf("failed to decode response body: %v (raw: %s)", err, rec.Body.String())
 	}
-	if len(monitors) != 1{
+	if len(monitors) != 1 {
 		t.Fatalf("expected 1 monitor, got %d", len(monitors))
 	}
-	if  monitors[0].Name != "GitHub"{
+	if monitors[0].Name != "GitHub" {
 		t.Errorf("expected monitor name %q, got %q", "GitHub", monitors[0].Name)
 	}
-	
-}
 
+}
 
 func TestUpdateMonitorActive(t *testing.T) {
 	store := newmockStore()
@@ -205,7 +204,6 @@ func TestDeleteMonitor(t *testing.T) {
 	srv := NewServer(store)
 	store.CreateMonitor(context.Background(), "GitHub", "https://github.com", 30)
 
-	
 	req := httptest.NewRequest(http.MethodDelete, "/monitors/1", nil)
 	rec := httptest.NewRecorder()
 	srv.Routes().ServeHTTP(rec, req)
@@ -214,7 +212,6 @@ func TestDeleteMonitor(t *testing.T) {
 		t.Errorf("expected status %d, got %d (body: %s)", http.StatusNoContent, rec.Code, rec.Body.String())
 	}
 
-	
 	req = httptest.NewRequest(http.MethodDelete, "/monitors/1", nil)
 	rec = httptest.NewRecorder()
 	srv.Routes().ServeHTTP(rec, req)
