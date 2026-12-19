@@ -3,9 +3,11 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"github.com/RamyGarici/go-prod-stack/internal/database"
 	"log"
 	"net/http"
+
+	"github.com/RamyGarici/go-prod-stack/internal/database"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 type MonitorStore interface {
@@ -35,6 +37,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PATCH /monitors/{id}", s.handleUpdateMonitorActive)
 	mux.HandleFunc("DELETE /monitors/{id}", s.handleDeleteMonitor)
 	mux.HandleFunc("GET /monitors/{id}/incidents", s.handleListIncidents)
+	mux.Handle("GET /metrics", promhttp.Handler())
 	return mux
 }
 
