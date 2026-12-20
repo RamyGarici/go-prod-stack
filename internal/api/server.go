@@ -38,7 +38,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("DELETE /monitors/{id}", s.handleDeleteMonitor)
 	mux.HandleFunc("GET /monitors/{id}/incidents", s.handleListIncidents)
 	mux.Handle("GET /metrics", promhttp.Handler())
-	return mux
+	return metricsMiddleware(mux)
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {
