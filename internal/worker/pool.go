@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/RamyGarici/go-prod-stack/internal/database"
+	"github.com/RamyGarici/go-prod-stack/internal/metrics"
 )
 
 type Pool struct {
@@ -27,6 +28,10 @@ func NewPool(store *database.Store, concurrency int, tickInterval time.Duration)
 func (p *Pool) checkMonitor(ctx context.Context, m database.Monitor) {
 	checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
+	start := time.Now()
+	result := "down"
+	defer func(){metrics.MonitorCheckDuration.Observe(time.Since(start).Seconds())
+	 metrics.MonitorChecksTotal.WithLabelValues(result).Inc()}()
 	req, err := http.NewRequestWithContext(checkCtx, http.MethodGet, m.URL, nil)
 	if err != nil {
 		if dbErr := p.store.OpenIncident(ctx, m.ID, err.Error()); dbErr != nil {
@@ -49,9 +54,11 @@ func (p *Pool) checkMonitor(ctx context.Context, m database.Monitor) {
 		}
 		return
 	}
+	result = "up"
 	if dbErr := p.store.ResolveIncident(ctx, m.ID); dbErr != nil {
-		log.Printf("failed to open incident for monitor %d: %v", m.ID, dbErr)
+		log.Printf("failed to resolve incident for monitor %d: %v", m.ID, dbErr)
 	}
+	
 
 }
 
